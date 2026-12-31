@@ -9,11 +9,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        # Folder that holds build.sh, AndroidManifest.xml, src/, res/ and libs/.
-        # Leave as MaterialOne if the repo root contains that folder.
-        working-directory: MaterialOne
+    # build.sh, AndroidManifest.xml, src/, res/ and libs/ are at the root of this repository.
 
     steps:
       - name: Check out
@@ -61,4 +57,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: MaterialOne
-          path: MaterialOne/MaterialOne.apk
+          path: MaterialOne.apk
