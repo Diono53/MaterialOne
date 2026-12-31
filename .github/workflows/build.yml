@@ -43,6 +43,20 @@ jobs:
             echo "$KEYSTORE_B64" | base64 -d > keystore.jks
           fi
 
+      - name: Unpack the source zip
+        # Upload only the zip to the repository. This step extracts it so the project files exist.
+        run: |
+          found=0
+          for z in $(ls *.zip 2>/dev/null); do
+            if unzip -l "$z" | grep -q 'build.sh'; then
+              echo "Unpacking $z"
+              unzip -qo "$z" -x '.github/*'
+              found=1
+              break
+            fi
+          done
+          if [ "$found" = 0 ]; then echo "No zip with build.sh in the repository root"; fi
+
       - name: Build APK
         run: |
           # Find the folder that holds build.sh, wherever it is in the repository.
