@@ -9,7 +9,6 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    # build.sh, AndroidManifest.xml, src/, res/ and libs/ are at the root of this repository.
 
     steps:
       - name: Check out
@@ -36,25 +35,32 @@ jobs:
           echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
 
       - name: Signing key
-        # Use a stored keystore so every build has the same signature and can update the last one.
-        # Add the keystore as base64 in the repository secret KEYSTORE_B64 (optional).
+        # Optional repository secret KEYSTORE_B64 (base64 of keystore.jks). Without it, build.sh makes a new key.
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
         run: |
           if [ -n "$KEYSTORE_B64" ]; then
             echo "$KEYSTORE_B64" | base64 -d > keystore.jks
-            echo "Using the repository keystore"
-          else
-            echo "No KEYSTORE_B64 secret: build.sh makes a new key, so updates won't install over older builds"
           fi
 
       - name: Build APK
         run: |
+          # Find the folder that holds build.sh, wherever it is in the repository.
+          SCRIPT=$(find "$GITHUB_WORKSPACE" -name build.sh -not -path '*/.git/*' | head -n 1)
+          if [ -z "$SCRIPT" ]; then
+            echo "build.sh not found anywhere in the repository"
+            exit 1
+          fi
+          DIR=$(dirname "$SCRIPT")
+          echo "Building in $DIR"
+          cd "$DIR"
           chmod +x build.sh
+          [ -f keystore.jks ] || [ ! -f "$GITHUB_WORKSPACE/keystore.jks" ] || cp "$GITHUB_WORKSPACE/keystore.jks" .
           ./build.sh
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: MaterialOne
-          path: MaterialOne.apk
+          path: "**/MaterialOne.apk"
+          if-no-files-found: error
